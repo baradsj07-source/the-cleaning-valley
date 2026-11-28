@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta name="theme-color" content="#0B2D5B">
 <meta name="description" content="The Cleaning Valley provides professional cleaning services for homes, rentals, landlords and businesses across London and surrounding areas.">
+<meta name="google-site-verification" content="pf3gsfW3Z9O2WczQDBoKrH1FpaZyaM_OeGlIv2AjOvc" />
 <title>The Cleaning Valley | Professional Cleaning Services</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -135,6 +136,17 @@ button{cursor:pointer}
 }
 .btn-light{background:#fff;color:var(--navy)}
 .btn.full{width:100%}
+
+.btn-whatsapp{
+  background:#25D366;
+  color:#fff;
+  border:1px solid #25D366;
+  white-space:nowrap;
+}
+.btn-whatsapp:hover{
+  background:#1DA851;
+  color:#fff;
+}
 
 .hero{
   background:
@@ -1146,10 +1158,34 @@ details p{
       <a href="#faq">FAQ</a>
     </nav>
 
-    <div class="nav-actions">
-      <a class="btn btn-outline" href="mailto:info@thecleaningvalley.co.uk">Email Us</a>
-      <button class="btn btn-primary" onclick="openBooking()">Book a Clean</button>
-    </div>
+
+<div class="nav-actions">
+
+  <a
+    class="btn btn-whatsapp"
+    href="https://wa.me/447767905631?text=Hello%20The%20Cleaning%20Valley%2C%20I%20would%20like%20to%20enquire%20about%20your%20cleaning%20services."
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    WhatsApp
+  </a>
+
+  <a
+    class="btn btn-outline"
+    href="mailto:info@thecleaningvalley.co.uk"
+  >
+    Email Us
+  </a>
+
+  <button
+    class="btn btn-primary"
+    onclick="openBooking()"
+  >
+    Book a Clean
+  </button>
+
+</div>
+
   </div>
 </header>
 
@@ -1870,20 +1906,36 @@ details p{
         </p>
       </div>
 
-      <div class="cta-actions">
-        <button class="btn btn-primary" onclick="openBooking()">Book a Cleaning</button>
 
-        <a
-          class="btn btn-light"
-          href="mailto:info@thecleaningvalley.co.uk?subject=Cleaning%20Enquiry"
-        >
-          Email Enquiry
-        </a>
+<div class="cta-actions">
 
-        <a class="btn btn-outline" href="tel:07767905631">
-          Call Us
-        </a>
-      </div>
+  <button class="btn btn-primary" onclick="openBooking()">
+    Book a Cleaning
+  </button>
+
+  <a
+    class="btn btn-light"
+    href="mailto:info@thecleaningvalley.co.uk?subject=Cleaning%20Enquiry"
+  >
+    Email Enquiry
+  </a>
+
+  <a class="btn btn-outline" href="tel:07767905631">
+    Call Us
+  </a>
+
+  <a
+    class="btn"
+    href="https://wa.me/447767905631?text=Hello%20The%20Cleaning%20Valley%2C%20I%20would%20like%20to%20enquire%20about%20your%20cleaning%20services."
+    target="_blank"
+    rel="noopener noreferrer"
+    style="background:#25D366;color:#fff;border:1px solid #25D366;"
+  >
+    WhatsApp Us
+  </a>
+
+</div>
+
 
     </div>
 
@@ -3183,7 +3235,7 @@ status:
 
 start_time:
   booking.startTime,
- 
+
 end_time:
   booking.endTime,
 
@@ -3191,7 +3243,7 @@ travel_buffer_minutes:
   60
 
 };
-  
+
 
 
     result =
@@ -3391,7 +3443,50 @@ async function submitBooking(event){
   ------------------------------------------------ */
 
   const reference =
-    generateBookingReference();
+  generateBookingReference();
+
+
+let availability;
+
+try{
+
+  availability =
+    await checkBookingAvailability(
+      date,
+      time
+    );
+
+}
+catch(error){
+
+  console.error(
+    "AVAILABILITY CHECK ERROR:",
+    error
+  );
+
+  showNotice(
+    "We could not check this time slot. Please try again.",
+    "error"
+  );
+
+  return;
+
+}
+
+
+const bookingStatus =
+  availability.available
+    ? "Confirmed"
+    : "Pending";
+
+
+const startTime =
+  availability.startTime;
+
+
+const endTime =
+  availability.endTime;
+
 
 
   /* -----------------------------------------------
@@ -3449,7 +3544,19 @@ async function submitBooking(event){
         time,
 
       estimatedPrice:
-        estimatedPrice,
+  estimatedPrice,
+
+status:
+  bookingStatus,
+
+startTime:
+  startTime,
+
+endTime:
+  endTime,
+
+address:
+  address,
 
       address:
         address,
@@ -3770,6 +3877,57 @@ document.addEventListener(
 );
 
 </script>
+
+<!-- FLOATING WHATSAPP BUTTON -->
+<style>
+  .tvc-whatsapp-btn {
+    position: fixed;
+    right: 22px;
+    bottom: 25px;
+    width: 62px;
+    height: 62px;
+    background: #25D366;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    z-index: 99999;
+    text-decoration: none;
+    transition: transform 0.2s ease;
+  }
+
+  .tvc-whatsapp-btn:hover {
+    transform: scale(1.1);
+  }
+
+  .tvc-whatsapp-btn svg {
+    width: 36px;
+    height: 36px;
+    fill: white;
+  }
+
+  @media (max-width: 600px) {
+    .tvc-whatsapp-btn {
+      width: 56px;
+      height: 56px;
+      right: 16px;
+      bottom: 18px;
+    }
+  }
+</style>
+
+<a
+  href="https://wa.me/447767905631?text=Hello%2C%20I%20am%20interested%20in%20your%20cleaning%20services."
+  class="tvc-whatsapp-btn"
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="Chat with us on WhatsApp"
+>
+  <svg viewBox="0 0 32 32">
+    <path d="M16 3C8.83 3 3 8.83 3 16c0 2.29.6 4.53 1.73 6.51L3 29l6.66-1.7A12.94 12.94 0 0 0 16 29c7.17 0 13-5.83 13-13S23.17 3 16 3zm0 23.7c-2.02 0-4-.54-5.72-1.57l-.41-.24-3.95 1.01 1.02-3.85-.27-.42A10.68 10.68 0 1 1 16 26.7zm5.86-8c-.32-.16-1.91-.94-2.21-1.05-.3-.11-.52-.16-.74.16-.22.32-.84 1.05-1.03 1.27-.19.22-.38.24-.7.08-.32-.16-1.36-.5-2.59-1.6-.96-.86-1.61-1.92-1.8-2.24-.19-.32-.02-.49.14-.65.15-.15.32-.38.48-.57.16-.19.22-.32.32-.54.11-.22.06-.41-.03-.57-.08-.16-.73-1.76-1-2.4-.26-.63-.53-.54-.73-.55h-.62c-.22 0-.57.08-.87.41-.3.32-1.14 1.11-1.14 2.7s1.17 3.13 1.33 3.35c.16.22 2.3 3.51 5.58 4.92.78.34 1.39.54 1.86.69.78.25 1.49.22 2.05.13.63-.09 1.91-.78 2.18-1.54.27-.76.27-1.41.19-1.54-.08-.14-.3-.22-.62-.38z"/>
+  </svg>
+</a>
 
 </body>
 </html>

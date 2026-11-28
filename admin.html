@@ -22,7 +22,7 @@
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -230,6 +230,48 @@
       </div>
 
 
+<!-- NOTIFICATION CENTER -->
+
+<section class="bg-white rounded-2xl shadow-sm border overflow-hidden mb-8">
+
+  <div class="p-5 border-b flex items-center justify-between gap-3">
+
+    <div>
+      <h3 class="text-xl font-bold text-gray-900">
+        Notifications
+      </h3>
+
+      <p class="text-sm text-gray-500 mt-1">
+        Latest updates from your cleaning team.
+      </p>
+    </div>
+
+    <button
+      id="refreshNotifications"
+      class="bg-navy hover:bg-blue-900 text-white px-4 py-2 rounded-lg text-sm font-semibold"
+    >
+      Refresh
+    </button>
+
+  </div>
+
+  <div id="notificationsLoading"
+       class="hidden p-5 text-gray-500 text-sm">
+    Loading notifications...
+  </div>
+
+  <div id="notificationsList" class="divide-y">
+
+    <div class="p-6 text-center text-gray-500 text-sm">
+      No notifications yet.
+    </div>
+
+  </div>
+
+</section>
+
+<!-- END NOTIFICATION CENTER -->
+
       <!-- BOOKINGS -->
 
       <section class="bg-white rounded-2xl shadow-sm border overflow-hidden">
@@ -346,7 +388,7 @@
                 <th class="px-5 py-4 text-xs font-bold text-gray-500 uppercase">
                   Status
                 </th>
-                 
+
                 <th class="px-5 py-4 text-xs font-bold text-gray-500 uppercase">
                   Actions
                 </th>
@@ -383,6 +425,106 @@
           <p class="text-gray-500 mt-1">
             Customer bookings will appear here.
           </p>
+
+        </div>
+
+      </section>
+
+      <!-- CLEANER MANAGEMENT -->
+
+      <section class="bg-white rounded-2xl shadow-sm border overflow-hidden mt-8">
+
+        <div class="p-5 border-b">
+          <h3 class="text-xl font-bold text-gray-900">
+            Cleaner Management
+          </h3>
+
+          <p class="text-sm text-gray-500 mt-1">
+            Add and manage your cleaning staff.
+          </p>
+        </div>
+
+        <!-- ADD CLEANER FORM -->
+
+        <div class="p-5 border-b bg-gray-50">
+
+          <h4 class="font-bold text-gray-900 mb-4">
+            Add New Cleaner
+          </h4>
+
+          <form id="cleanerForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <input
+              id="cleanerName"
+              type="text"
+              placeholder="Full Name"
+              required
+              class="border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-navy"
+            />
+
+            <input
+              id="cleanerPhone"
+              type="tel"
+              placeholder="Phone Number"
+              required
+              class="border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-navy"
+            />
+
+            <input
+              id="cleanerEmail"
+              type="email"
+              placeholder="Email Address"
+              class="border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-navy"
+            />
+
+            <select
+              id="cleanerStatus"
+              class="border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-navy"
+            >
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+
+            <textarea
+              id="cleanerNotes"
+              placeholder="Notes (Optional)"
+              rows="3"
+              class="border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-navy md:col-span-2"
+            ></textarea>
+
+            <button
+              type="submit"
+              id="addCleanerButton"
+              class="bg-navy hover:bg-blue-900 text-white font-bold py-3 rounded-xl md:col-span-2"
+            >
+              Add Cleaner
+            </button>
+
+          </form>
+
+          <div id="cleanerMessage" class="hidden mt-4 rounded-xl p-3 text-sm"></div>
+
+        </div>
+
+        <!-- CLEANER LIST -->
+
+        <div class="p-5">
+
+          <h4 class="font-bold text-gray-900 mb-4">
+            All Cleaners
+          </h4>
+
+          <div id="cleanersLoading" class="hidden text-gray-500 py-4">
+            Loading cleaners...
+          </div>
+
+          <div id="cleanersList" class="space-y-3">
+
+          </div>
+
+          <div id="noCleaners" class="hidden text-center py-8 text-gray-500">
+            No cleaners added yet.
+          </div>
 
         </div>
 
@@ -461,10 +603,21 @@
 
     const refreshBookings =
       document.getElementById("refreshBookings");
+    const notificationsList =
+  document.getElementById("notificationsList");
 
+const notificationsLoading =
+  document.getElementById("notificationsLoading");
+
+const refreshNotifications =
+  document.getElementById("refreshNotifications");
+
+refreshNotifications.addEventListener("click", function() {
+  loadNotifications();
+});
 
     let allBookings = [];
-
+    let allCleaners = [];
 
     /* -----------------------------------------------------
        LOGIN ERROR
@@ -550,13 +703,75 @@
         adminRecord.email || session.user.email || "";
 
 
-      showAdminApp();
 
-      await loadBookings();
+showAdminApp();
 
-      return true;
+await loadCleaners();
+await loadBookings();
+await loadNotifications();
+
+return true;
+
     }
 
+
+/* -----------------------------------------------------
+   LOAD NOTIFICATIONS
+   ----------------------------------------------------- */
+
+async function loadNotifications() {
+
+  notificationsLoading.classList.remove("hidden");
+
+  const {
+    data,
+    error
+  } = await supabaseClient
+    .from("booking_notification_history")
+    .select("*")
+    .order("id", {
+      ascending: false
+    })
+    .limit(20);
+
+  notificationsLoading.classList.add("hidden");
+
+
+if (error) {
+  console.error("Notification Error:", error);
+
+  notificationsList.textContent =
+    "Could not load notifications: " + error.message;
+
+  return;
+}
+
+
+  notificationsList.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    notificationsList.innerHTML =
+      "<p>No notifications available.</p>";
+    return;
+  }
+
+  data.forEach(function(notification) {
+
+    const item = document.createElement("div");
+
+    item.className =
+      "border-b border-gray-200 py-3";
+
+    item.textContent =
+      notification.message ||
+      notification.title ||
+      "New notification";
+
+    notificationsList.appendChild(item);
+
+  });
+
+}
 
     /* -----------------------------------------------------
        SHOW / HIDE SCREENS
@@ -746,10 +961,11 @@
 
 
       const completedCount =
-        allBookings.filter(
-          booking =>
-            String(booking.status || "").toLowerCase() === "completed"
-        ).length;
+  allBookings.filter(
+    booking =>
+      String(booking.work_status || "").trim().toLowerCase() === "completed" ||
+      String(booking.status || "").trim().toLowerCase() === "completed"
+  ).length;
 
 
       document.getElementById("totalBookings").textContent =
@@ -873,7 +1089,23 @@
             booking.final_price ??
             booking.estimated_price
           );
+        const isPaid =
+  String(booking.payment_status || "")
+    .trim()
+    .toLowerCase() === "paid";
 
+const priceEditButton = isPaid
+  ? `<span class="text-xs text-green-600 font-semibold">
+       Payment Completed
+     </span>`
+  : `
+      <button
+        onclick="editFinalPrice(${booking.id})"
+        class="mt-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-bold"
+      >
+        Edit Final Price
+      </button>
+    `;
 
         const payment =
           booking.payment_status ||
@@ -882,8 +1114,32 @@
 
 
         const status =
-          booking.status ||
-          "New";
+  String(booking.status || "New").trim();
+
+const workStatus =
+  String(booking.work_status || "Not Started").trim();
+
+const displayStatus =
+  workStatus === "In Progress"
+    ? "Work In Progress"
+    : workStatus === "Completed"
+      ? "Job Done"
+      : status;
+
+const cleanerOptions = allCleaners
+  .filter(cleaner =>
+    String(cleaner.status || "").toLowerCase() === "active" ||
+    String(cleaner.id) === String(booking.cleaner_id)
+  )
+  .map(cleaner => `
+    <option
+      value="${escapeHtml(String(cleaner.id))}"
+      ${String(cleaner.id) === String(booking.cleaner_id) ? "selected" : ""}
+    >
+      ${escapeHtml(cleaner.full_name)}
+    </option>
+  `)
+  .join("");
 
 
         row.innerHTML = `
@@ -935,11 +1191,15 @@
 
           <td class="px-5 py-4">
 
-            <span class="font-semibold text-gray-900">
-              ${escapeHtml(price)}
-            </span>
+  <span class="font-semibold text-gray-900">
+    ${escapeHtml(price)}
+  </span>
 
-          </td>
+  <div>
+    ${priceEditButton}
+  </div>
+
+</td>
 
 
           <td class="px-5 py-4">
@@ -962,40 +1222,56 @@
 
           <td class="px-5 py-4">
 
-  ${statusBadge(status)}
+  ${statusBadge(displayStatus)}
 
 </td>
 
 <td class="px-5 py-4">
+  <div class="flex flex-col gap-2 min-w-[170px]">
 
-  ${
-    String(status).toLowerCase() === "pending"
+    <select
+      id="cleanerSelect-${booking.id}"
+      class="border border-gray-300 rounded-lg px-2 py-2 text-xs"
+    >
+      <option value="">Select Cleaner</option>
+      ${cleanerOptions}
+    </select>
+
+    <button
+      onclick="assignCleaner(${booking.id})"
+      class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-bold"
+    >
+      Assign Cleaner
+    </button>
+
+    ${
+      ["new", "pending"].includes(String(status).trim().toLowerCase())
       ? `
-        <div class="flex flex-col gap-2">
+        <button
+  onclick="viewBookingDetails(${booking.id})"
+  class="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-lg text-xs font-bold"
+>
+  View Details
+</button>
 
-          <button
-            onclick="updateBookingStatus(${booking.id}, 'Confirmed')"
-            class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-xs font-bold"
-          >
-            Confirm
-          </button>
+<button
+  onclick="updateBookingStatus(${booking.id}, 'Confirmed')"
+  class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-xs font-bold"
+>
+  Confirm
+</button>
 
-          <button
-            onclick="updateBookingStatus(${booking.id}, 'Cancelled')"
-            class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-xs font-bold"
-          >
-            Cancel
-          </button>
-
-        </div>
+<button
+  onclick="updateBookingStatus(${booking.id}, 'Cancelled')"
+  class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-xs font-bold"
+>
+  Cancel
+</button>
       `
-      : `
-        <span class="text-xs text-gray-400">
-          —
-        </span>
-      `
-  }
+      : ""
+    }
 
+  </div>
 </td>
         `;
 
@@ -1006,6 +1282,75 @@
 
     }
 
+
+/* -----------------------------------------------------
+   ADMIN EDIT FINAL PRICE
+   ----------------------------------------------------- */
+
+async function editFinalPrice(bookingId) {
+
+  const booking = allBookings.find(
+    item => String(item.id) === String(bookingId)
+  );
+
+  if (!booking) {
+    alert("Booking not found.");
+    return;
+  }
+  if (
+  String(booking.payment_status || "")
+    .trim()
+    .toLowerCase() === "paid"
+) {
+  alert("Paid booking final price cannot be changed.");
+  return;
+}
+  const currentPrice =
+    booking.final_price ?? booking.estimated_price ?? "";
+
+  const enteredPrice = prompt(
+    "Enter Final Price (£):",
+    currentPrice
+  );
+
+  if (enteredPrice === null) return;
+
+  const newPrice = Number(enteredPrice);
+
+  if (
+    enteredPrice.trim() === "" ||
+    !Number.isFinite(newPrice) ||
+    newPrice <= 0
+  ) {
+    alert("Please enter a valid price.");
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+  .from("bookings")
+  .update({
+    final_price: newPrice
+  })
+  .eq("id", bookingId)
+  .select("id, final_price");
+
+if (error) {
+  console.error("Final price update error:", error);
+  alert("Unable to update final price: " + error.message);
+  return;
+}
+
+if (!data || data.length === 0) {
+  alert("Price was not saved. Please check Supabase UPDATE permissions.");
+  return;
+}
+
+  booking.final_price = newPrice;
+
+  renderBookings();
+
+  alert("Final price updated successfully!");
+}
 
     /* -----------------------------------------------------
        STATUS BADGE
@@ -1050,11 +1395,24 @@
         classes =
           "bg-cyan-100 text-cyan-700";
       }
+      else if (normalized === "work in progress") {
+  classes =
+    "bg-cyan-100 text-cyan-700";
+}
 
-      else if (normalized === "completed") {
-        classes =
-          "bg-green-100 text-green-700";
-      }
+else if (normalized === "job done") {
+  classes =
+    "bg-green-100 text-green-700";
+}
+      else if (normalized === "work in progress") {
+  classes =
+    "bg-cyan-100 text-cyan-700";
+}
+
+else if (normalized === "job done") {
+  classes =
+    "bg-green-100 text-green-700";
+}
 
       else if (normalized === "cancelled") {
         classes =
@@ -1077,32 +1435,116 @@
       `;
 
     }
-    
+
+
+/* -----------------------------------------------------
+   VIEW BOOKING DETAILS
+   ----------------------------------------------------- */
+
+async function viewBookingDetails(bookingId) {
+
+  const { data: booking, error } = await supabaseClient
+    .from("bookings")
+    .select("*")
+    .eq("id", bookingId)
+    .single();
+
+  if (error) {
+    alert("Could not load booking details: " + error.message);
+    return;
+  }
+
+  const assignedCleaner = allCleaners.find(
+    cleaner => String(cleaner.id) === String(booking.cleaner_id)
+  );
+
+  const fields = [
+    ["Booking Reference", booking.booking_reference],
+    ["Customer Name", booking.customer_name],
+    ["Phone", booking.phone],
+    ["Email", booking.email],
+    ["Address", booking.property_address],
+    ["Service", booking.service],
+    ["Booking Date", booking.booking_date],
+    ["Booking Time", booking.booking_time],
+    ["Price", booking.estimated_price],
+    ["Payment Method", booking.payment_method],
+    ["Assigned Cleaner", assignedCleaner?.full_name || "Not Assigned"],
+    ["Status", booking.status]
+  ];
+
+  const details = fields.map(([label, value]) => `
+    <div class="border-b py-3">
+      <div class="text-xs text-gray-500">${escapeHtml(label)}</div>
+      <div class="font-semibold text-gray-900">
+        ${escapeHtml(String(value ?? "—"))}
+      </div>
+    </div>
+  `).join("");
+
+  const modal = document.createElement("div");
+
+  modal.className =
+    "fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50";
+
+  modal.innerHTML = `
+    <div class="bg-white rounded-xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto">
+
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold">Booking Details</h2>
+
+        <button
+          onclick="this.closest('.fixed').remove()"
+          class="text-gray-500 text-2xl"
+        >
+          &times;
+        </button>
+      </div>
+
+      ${details}
+
+      <button
+        onclick="this.closest('.fixed').remove()"
+        class="mt-5 w-full bg-gray-800 text-white py-3 rounded-lg font-bold"
+      >
+        Close
+      </button>
+
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+}
+
+
 /* -----------------------------------------------------
    UPDATE BOOKING STATUS
    ----------------------------------------------------- */
 
 async function updateBookingStatus(bookingId, newStatus) {
 
+  const oldBooking = allBookings.find(
+    item => String(item.id) === String(bookingId)
+  );
+
+  const oldStatus = oldBooking?.status || "Unknown";
+
   const actionText =
     newStatus === "Confirmed"
       ? "confirm this booking"
       : "cancel this booking";
 
-
-  const confirmed =
-    window.confirm(
-      "Are you sure you want to " + actionText + "?"
-    );
-
+  const confirmed = window.confirm(
+    "Are you sure you want to " + actionText + "?"
+  );
 
   if (!confirmed) {
     return;
   }
 
-
   try {
 
+    // STEP 1: Update booking
     const {
       data,
       error
@@ -1116,13 +1558,9 @@ async function updateBookingStatus(bookingId, newStatus) {
       .select()
       .single();
 
-
     if (error) {
 
-      console.error(
-        "BOOKING STATUS UPDATE ERROR:",
-        error
-      );
+      console.error("BOOKING STATUS UPDATE ERROR:", error);
 
       alert(
         "Could not update booking status.\n\n" +
@@ -1132,15 +1570,34 @@ async function updateBookingStatus(bookingId, newStatus) {
       return;
     }
 
+    // STEP 2: Get logged-in admin
+    const {
+      data: userData,
+      error: userError
+    } = await supabaseClient.auth.getUser();
 
-    console.log(
-      "Booking status updated:",
-      data
-    );
+    if (userError) {
+      console.error("ADMIN USER ERROR:", userError);
+    }
 
+    // STEP 3: Save status history
+    const { error: historyError } = await supabaseClient
+      .from("booking_status_history")
+      .insert([{
+        booking_id: bookingId,
+        status: newStatus,
+        note: `Status changed from ${oldStatus} to ${newStatus}`,
+        changed_by: userData?.user?.id || null
+      }]);
+
+    if (historyError) {
+      console.error("STATUS HISTORY ERROR:", historyError);
+    }
+
+    // STEP 4: Refresh bookings
+    console.log("Booking status updated:", data);
 
     await loadBookings();
-
 
     alert(
       newStatus === "Confirmed"
@@ -1152,7 +1609,7 @@ async function updateBookingStatus(bookingId, newStatus) {
 
   catch (error) {
 
-    console.error(error);
+    console.error("UPDATE STATUS ERROR:", error);
 
     alert(
       "Something went wrong while updating the booking."
@@ -1161,6 +1618,327 @@ async function updateBookingStatus(bookingId, newStatus) {
   }
 
 }
+
+/* -----------------------------------------------------
+   CLEANER MANAGEMENT
+   ----------------------------------------------------- */
+
+async function loadCleaners() {
+
+  const list = document.getElementById("cleanersList");
+  const loading = document.getElementById("cleanersLoading");
+  const empty = document.getElementById("noCleaners");
+
+  loading.classList.remove("hidden");
+  empty.classList.add("hidden");
+
+  list.innerHTML = "";
+
+  const { data, error } = await supabaseClient
+    .from("cleaners")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  loading.classList.add("hidden");
+
+  if (error) {
+    console.error("CLEANER LOAD ERROR:", error);
+    list.innerHTML = `
+      <p class="text-red-600 text-sm">
+        Could not load cleaners: ${escapeHtml(error.message)}
+      </p>
+    `;
+    return;
+  }
+allCleaners = data || [];
+
+renderBookings();
+
+if (allCleaners.length === 0) {
+  empty.classList.remove("hidden");
+  return;
+}
+
+  data.forEach(function(cleaner) {
+
+    const status = cleaner.status || "Inactive";
+
+    const statusClass =
+      status.toLowerCase() === "active"
+        ? "bg-green-100 text-green-700"
+        : "bg-red-100 text-red-700";
+
+    const card = document.createElement("div");
+
+    card.className =
+      "border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3";
+
+    card.innerHTML = `
+      <div>
+        <h5 class="font-bold text-gray-900">
+          ${escapeHtml(cleaner.full_name || "Unnamed Cleaner")}
+        </h5>
+
+        <p class="text-sm text-gray-500 mt-1">
+          ${escapeHtml(cleaner.phone || "No phone")}
+        </p>
+
+        <p class="text-sm text-gray-500">
+          ${escapeHtml(cleaner.email || "No email")}
+        </p>
+
+        <p class="text-xs text-gray-500 mt-1">
+          ${escapeHtml(cleaner.notes || "")}
+        </p>
+      </div>
+
+
+      <div class="flex flex-col gap-2">
+
+        <span class="inline-flex px-3 py-1 rounded-full text-xs font-bold ${statusClass}">
+          ${escapeHtml(status)}
+        </span>
+
+        <button
+          onclick="editCleaner('${cleaner.id}')"
+          class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-bold"
+        >
+          Edit Details
+        </button>
+
+        <button
+          onclick="toggleCleanerStatus('${cleaner.id}', '${status.toLowerCase() === "active" ? "Inactive" : "Active"}')"
+          class="${status.toLowerCase() === "active" ? "bg-red-600 hover:bg-red-700" : "bg-green-600 hover:bg-green-700"} text-white px-3 py-2 rounded-lg text-xs font-bold"
+        >
+          ${status.toLowerCase() === "active" ? "Deactivate" : "Activate"}
+        </button>
+
+      </div>
+
+    `;
+
+    list.appendChild(card);
+
+  });
+
+}
+
+
+/* -----------------------------------------------------
+   EDIT CLEANER
+   ----------------------------------------------------- */
+
+async function editCleaner(cleanerId) {
+
+  const { data: cleaner, error } = await supabaseClient
+    .from("cleaners")
+    .select("*")
+    .eq("id", cleanerId)
+    .single();
+
+  if (error) {
+    alert("Could not load cleaner: " + error.message);
+    return;
+  }
+
+  const fullName = prompt("Cleaner Name:", cleaner.full_name || "");
+  if (fullName === null) return;
+
+  const phone = prompt("Phone Number:", cleaner.phone || "");
+  if (phone === null) return;
+
+  const email = prompt("Email Address:", cleaner.email || "");
+  if (email === null) return;
+
+  const notes = prompt("Notes:", cleaner.notes || "");
+  if (notes === null) return;
+
+  if (!fullName.trim() || !phone.trim()) {
+    alert("Name and phone number are required.");
+    return;
+  }
+
+  const { error: updateError } = await supabaseClient
+    .from("cleaners")
+    .update({
+      full_name: fullName.trim(),
+      phone: phone.trim(),
+      email: email.trim() || null,
+      notes: notes.trim() || null,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", cleanerId);
+
+  if (updateError) {
+    alert("Could not update cleaner: " + updateError.message);
+    return;
+  }
+
+  alert("Cleaner details updated successfully!");
+
+  await loadCleaners();
+}
+
+
+/* -----------------------------------------------------
+   ACTIVATE / DEACTIVATE CLEANER
+   ----------------------------------------------------- */
+
+async function toggleCleanerStatus(cleanerId, newStatus) {
+
+  const confirmed = confirm(
+    "Are you sure you want to set this cleaner as " +
+    newStatus + "?"
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await supabaseClient
+    .from("cleaners")
+    .update({
+      status: newStatus,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", cleanerId);
+
+  if (error) {
+    alert("Could not update cleaner status: " + error.message);
+    return;
+  }
+
+  alert("Cleaner status updated successfully!");
+
+  await loadCleaners();
+}
+/* ASSIGN CLEANER TO BOOKING */
+
+async function assignCleaner(bookingId) {
+
+  const select = document.getElementById(
+    `cleanerSelect-${bookingId}`
+  );
+
+  const cleanerId = select ? select.value : "";
+
+  if (!cleanerId) {
+    alert("Please select a cleaner first.");
+    return;
+  }
+
+  const cleaner = allCleaners.find(
+    item => String(item.id) === String(cleanerId)
+  );
+
+  if (!cleaner) {
+    alert("Selected cleaner not found.");
+    return;
+  }
+  const booking = allBookings.find(
+  item => String(item.id) === String(bookingId)
+);
+
+if (
+  ["completed", "cancelled"].includes(
+    String(booking?.status || "").toLowerCase()
+  )
+) {
+  alert("Cannot assign a cleaner to a completed or cancelled booking.");
+  return;
+}
+  const confirmed = confirm(
+    `Assign ${cleaner.full_name} to this booking?`
+  );
+
+  if (!confirmed) return;
+
+  const { data, error } = await supabaseClient
+    .from("bookings")
+    .update({
+      cleaner_id: cleanerId,
+      status: "Cleaner Assigned"
+    })
+    .eq("id", bookingId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error("ASSIGN CLEANER ERROR:", error);
+    alert("Cleaner assignment failed: " + error.message);
+    return;
+  }
+
+  alert("Cleaner assigned successfully!");
+
+  await loadBookings();
+}
+/* ADD CLEANER */
+
+document.getElementById("cleanerForm")
+  .addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const button =
+      document.getElementById("addCleanerButton");
+
+    const message =
+      document.getElementById("cleanerMessage");
+
+    button.disabled = true;
+    button.textContent = "Adding Cleaner...";
+
+    message.classList.add("hidden");
+
+    const cleaner = {
+      full_name: document.getElementById("cleanerName").value.trim(),
+      phone: document.getElementById("cleanerPhone").value.trim(),
+      email: document.getElementById("cleanerEmail").value.trim() || null,
+      status: document.getElementById("cleanerStatus").value,
+      notes: document.getElementById("cleanerNotes").value.trim() || null
+    };
+
+    try {
+
+      const { error } = await supabaseClient
+        .from("cleaners")
+        .insert([cleaner]);
+
+      if (error) {
+        throw error;
+      }
+
+      message.textContent =
+        "Cleaner added successfully!";
+
+      message.className =
+        "mt-4 rounded-xl p-3 text-sm bg-green-50 text-green-700";
+
+      document.getElementById("cleanerForm").reset();
+
+      await loadCleaners();
+
+    }
+
+    catch (error) {
+
+      console.error("ADD CLEANER ERROR:", error);
+
+      message.textContent =
+        "Could not add cleaner: " + error.message;
+
+      message.className =
+        "mt-4 rounded-xl p-3 text-sm bg-red-50 text-red-700";
+
+    }
+
+    finally {
+
+      button.disabled = false;
+      button.textContent = "Add Cleaner";
+
+    }
+
+  });
 
     /* -----------------------------------------------------
        PRICE FORMAT

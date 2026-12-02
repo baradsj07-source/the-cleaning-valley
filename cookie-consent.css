@@ -1,0 +1,203 @@
+
+/* THE CLEANING VALLEY - SHARED COOKIE CONSENT SYSTEM */
+
+#tcv-cookie-banner,
+#tcv-cookie-settings {
+  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+}
+
+#tcv-cookie-banner *,
+#tcv-cookie-settings * {
+  box-sizing: border-box;
+}
+
+/* COOKIE BANNER */
+
+#tcv-cookie-banner {
+  position: fixed;
+  z-index: 999999;
+  left: 20px;
+  bottom: 105px;
+  width: min(460px, calc(100% - 40px));
+  background: #ffffff;
+  color: #142033;
+  border: 1px solid #e4e9f0;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 15px 55px rgba(0,0,0,.22);
+  display: none;
+}
+
+#tcv-cookie-banner.tcv-visible {
+  display: block;
+}
+
+/* HEADINGS AND DESCRIPTION */
+
+.tcv-cookie-heading {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0b2d5b;
+  margin: 0 0 10px;
+}
+
+.tcv-cookie-description {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #596579;
+  margin: 0 0 18px;
+}
+
+/* BUTTONS */
+
+.tcv-cookie-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.tcv-cookie-btn {
+  border: 0;
+  border-radius: 9px;
+  min-height: 43px;
+  padding: 11px 15px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 1;
+}
+
+.tcv-cookie-accept {
+  background: #2f8f76;
+  color: #ffffff;
+}
+
+.tcv-cookie-reject {
+  background: #0b2d5b;
+  color: #ffffff;
+}
+
+.tcv-cookie-customise {
+  background: #edf2f7;
+  color: #142033;
+}
+
+.tcv-cookie-btn:hover {
+  opacity: .88;
+}
+
+/* COOKIE PREFERENCES */
+
+.tcv-cookie-preferences {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid #e4e9f0;
+  border-radius: 12px;
+}
+
+.tcv-cookie-preferences label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tcv-cookie-preferences p {
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 7px 0 0;
+}
+
+.tcv-cookie-preferences input {
+  width: 19px;
+  height: 19px;
+  accent-color: #2f8f76;
+}
+
+.tcv-cookie-essential {
+  color: #2f8f76;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* COOKIE SETTINGS BUTTON */
+
+#tcv-cookie-settings {
+  position: fixed;
+  z-index: 999998;
+  bottom: 105px;
+  left: 22px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: #0b2d5b;
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 50%;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0,0,0,.16);
+}
+
+#tcv-cookie-settings.tcv-visible {
+  display: flex;
+}
+
+/* COOKIE LINKS */
+
+.tcv-cookie-link {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #0b2d5b;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+  #tcv-cookie-banner {
+    left: 12px;
+    bottom: 105px;
+    width: calc(100% - 24px);
+    padding: 19px;
+    border-radius: 15px;
+  }
+
+  .tcv-cookie-heading {
+    font-size: 18px;
+  }
+
+  .tcv-cookie-description {
+    font-size: 13px;
+  }
+
+  .tcv-cookie-actions {
+    gap: 8px;
+  }
+
+  .tcv-cookie-btn {
+    min-height: 42px;
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  #tcv-cookie-settings {
+    left: 15px;
+    bottom: 105px;
+  }
+}
